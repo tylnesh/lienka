@@ -34,7 +34,10 @@ API:
     POST   /api/tasks              planned: {title, detail?, per_day?, times?, icon?}
     PUT    /api/tasks/<id>         planned: partial update
     DELETE /api/tasks/<id>         planned: removes the task; existing "task" entries keep their title snapshot
-    GET    /api/summary?days=7     per-day buckets + today + weights + heights + open logs + bank balance
+    GET    /api/summary?days=7     per-day buckets + today + overnight night sleep + weights +
+                                   heights + open logs + bank balance; sleep minutes are spread
+                                   across the calendar days a session overlaps (nights crossing
+                                   midnight count on both days, live timers tick on Today)
     GET    /api/stash              milk bank as bags (one pumping session = one bag) with fridge/freezer tiers,
                                    linked + tier-aware FIFO draw-down, expiry buckets
     POST   /api/stash/freeze       {ids?} — move remaining fridge milk to the freezer tier with fresh dating
@@ -1320,6 +1323,14 @@ class Handler(BaseHTTPRequestHandler):
             rows = [row_to_dict(r) for r in conn.execute(
                 "SELECT * FROM entries WHERE at >= ? ORDER BY at ASC", (start + "T00:00",)
             ).fetchall()]
+            # Sleep that began before the window but grew into it across midnight: its minutes belong
+            # to every day it overlaps, so they are fetched even when `at` sits outside the window.
+            # They feed sleep_minutes only — entry_count and friends stay true to what was logged.
+            straddlers = [row_to_dict(r) for r in conn.execute(
+                "SELECT * FROM entries WHERE kind='sleep' AND at < ? "
+                "AND ((end_at IS NOT NULL AND end_at >= ?) OR (end_at IS NULL AND timer=1)) "
+                "ORDER BY at ASC", (start + "T00:00", start + "T00:00")
+            ).fetchall()]
             bank_ml = milk_bank_ml(conn)  # milk bank over ALL history (shared with /api/pet)
         per_day: dict[str, dict] = {}
         weights = []
@@ -1333,6 +1344,41 @@ class Handler(BaseHTTPRequestHandler):
                             "medications": 0, "activities": 0, "activity_minutes": 0,
                             "notes": 0, "weight_g": None, "height_cm": None, "temp_c": None, "swallows": None,
                             "entry_count": 0, "first_at": None, "last_at": None}
+
+        # --- sleep accounting that survives midnight -----------------------------------------
+        # A night session (20:45 yesterday → 06:00 today, or still running at 6 a.m.) must be
+        # visible on both calendar days and keep ticking live — the classic "0 h slept, baby has
+        # been asleep all night" bug. Open *timer* sleeps count up to now; manual logs with no
+        # end stay duration-less as before. Pauses are spread proportionally.
+        now_dt = datetime.now()
+
+        def sleep_span(row):
+            a = parse_stamp(row["at"])
+            if not a:
+                return None
+            open_timer = row.get("timer") == 1 and not row["end_at"]
+            b = now_dt if open_timer else parse_stamp(row["end_at"])
+            if not b or b <= a:
+                return None
+            minutes = eff_minutes(row["at"], b.strftime("%Y-%m-%dT%H:%M"),
+                                  row.get("pause_seconds") or 0, row.get("paused_at"))
+            return (a, b, minutes) if minutes is not None else None
+
+        def spread_sleep(span):
+            a, b, minutes = span
+            wall = (b - a).total_seconds()
+            if wall <= 0 or minutes <= 0:
+                return
+            day = a.date()
+            while day <= b.date():
+                midnight = datetime(day.year, day.month, day.day)
+                lo, hi = max(a, midnight), min(b, midnight + timedelta(days=1))
+                overlap = (hi - lo).total_seconds()
+                bucket = per_day.get(day.isoformat())
+                if bucket and overlap > 0:
+                    bucket["sleep_minutes"] += int(round(minutes * overlap / wall))
+                day += timedelta(days=1)
+
         for row in rows:
             day = row["at"][:10]
             bucket = per_day.get(day)
@@ -1371,9 +1417,9 @@ class Handler(BaseHTTPRequestHandler):
                     bucket["feed_ml"] += fed  # milk the baby drank during a pumping session is intake too
                 bucket["bank_delta"] += (row["pump_ml"] or 0) - fed
             elif kind == "sleep":
-                minutes = eff_minutes(row["at"], row["end_at"], row.get("pause_seconds") or 0, row.get("paused_at"))
-                if minutes is not None:
-                    bucket["sleep_minutes"] += minutes
+                span = sleep_span(row)
+                if span:
+                    spread_sleep(span)
             elif kind == "walk":
                 if row.get("timer") == 1 and not row["end_at"]:
                     continue
@@ -1408,10 +1454,34 @@ class Handler(BaseHTTPRequestHandler):
                     bucket["temp_c"] = row["value"]
             elif kind == "note":
                 bucket["notes"] += 1
+        for row in straddlers:  # sleep starting before the window that grew into it (see above)
+            span = sleep_span(row)
+            if span:
+                spread_sleep(span)
+
+        # Last night as the parents lived it: the latest sleep session that began before this
+        # midnight and only ended (or is still ending!) after it. Today's tile says "since 20:45"
+        # instead of pretending the night started at 00:00.
+        midnight = datetime(today.year, today.month, today.day)
+        overnight = None
+        overnight_end = None
+        for row in rows + straddlers:
+            if row["kind"] != "sleep":
+                continue
+            span = sleep_span(row)
+            if not span:
+                continue
+            a, b, minutes = span
+            if a < midnight <= b and (overnight_end is None or b > overnight_end):
+                overnight_end = b
+                overnight = {"at": row["at"], "end_at": row.get("end_at"), "minutes": minutes,
+                             "open": not row.get("end_at")}
+
         today_key = today.isoformat()
         self._json(HTTPStatus.OK, {
             "days": [per_day[d] for d in per_day],
             "today": per_day.get(today_key),
+            "overnight": overnight,  # the session that carried last night into today (null if none)
             "weights": weights,
             "heights": heights,
             "bank_ml": bank_ml,

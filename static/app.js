@@ -118,6 +118,9 @@ const I18N = {
     lastEvents: "Posledné záznamy", quickTitle: "Rýchlo zaznamenať", fastTitle: "Plienka na jeden klik", qkTemp: "teplota",
     addTitle: "Pridať záznam", timersTitle: "Časovače",
     nextFeed: "Posledné kŕmenie", nextFeedAgo: "pred", nextFeedDue: "čas na kŕmenie", nextFeedIn: "o",
+    overnightSleep: "Nočný spánok {from} → {to} · {h}", asleepSince: "spí od {at}",
+    nextFeedAsleep: "Dieťa spí od {at}. Vo veku {age} je bežných aj okolo {h} h spánku v kuse.",
+    stretchMilestone: "Nočný spánok v kuse {h} — v tomto veku sa deti zvyčajne začínajú vyspať dlhšie úseky (aj {c} h v kuse). Každé dieťa je iné.",
     notices: { title: "Dôležité upozornenia", more: "Detaily v Tipy", review: "Skontrolovať", openSource: "Zobraziť zdroj", dayNoEntries: "žiadne záznamy tento deň" },
     kontrola: {
       title: "Kontrola záznamov", range: "Obdobie", empty: "Žiadne sporné záznamy – všetko sedí.",
@@ -402,6 +405,9 @@ const I18N = {
     lastEvents: "Latest entries", quickTitle: "Log quickly", fastTitle: "One-tap diaper", qkTemp: "temperature",
     addTitle: "Add entry", timersTitle: "Timers",
     nextFeed: "Last feed", nextFeedAgo: "ago", nextFeedDue: "feeding time", nextFeedIn: "in",
+    overnightSleep: "Overnight sleep {from} → {to} · {h}", asleepSince: "asleep since {at}",
+    nextFeedAsleep: "Baby is asleep since {at}. At {age}, a stretch of about {h} h is common.",
+    stretchMilestone: "A night stretch of {h} — around this age babies commonly start sleeping longer stretches (about {c} h at a time). Every baby is different.",
     notices: { title: "Important notices", more: "Details in Tips", review: "Review", openSource: "Show source", dayNoEntries: "no entries this day" },
     kontrola: {
       title: "Record review", range: "Window", empty: "No records to review – everything checks out.",
@@ -1649,20 +1655,29 @@ function statsCard(today) {
   const first = weights[0];
   const delta = last && first ? Math.round((last.value - first.value) * 10) / 10 : null;
   const care = ["walks", "baths", "medications", "activities"].map((k) => num(today && today[k])).reduce((a, b) => a + b, 0);
+  // Last night kept on Today's card: minutes after midnight arrive via the split in /api/summary,
+  // and `overnight` says which session the hours actually came from (it began before 00:00).
+  const night = summary && summary.overnight;
+  const ceilH = stretchCeilH(ageDaysFromMeta());
+  const sleepSub = [`${num(today && today.sleep_minutes)} min`,
+                    night ? `${t("since")} ${fmtClock(night.at)}` : null].filter(Boolean).join(" · ");
   const stats = [
     { label: t("stat.nappies"), value: `${num(today && today.wet) + num(today && today.dirty) + num(today && today.mixed)}`, sub: `${t("table.wet")} ${num(today && today.wet)} · ${t("table.dirty")} ${num(today && today.dirty)}`, hero: true },
     { label: t("stat.feeds"), value: String(num(today && today.feeds)), sub: `${num(today && today.feed_minutes)} min${num(today && today.feed_ml) ? ` · ${num(today && today.feed_ml)} ml` : ""}`, hero: true },
     ...(today && (num(today.pumps) || num(today.pump_ml) || num(summary && summary.bank_ml)) ? [{ label: t("stat.pumping"), value: `${num(today.pump_ml)} ml`, sub: `${num(today.pumps)}× · ${t("stat.bank")} ${fmtNum(num(summary && summary.bank_ml))} ml`, hero: true }] : []),
-    { label: t("stat.sleep"), value: `${(num(today && today.sleep_minutes) / 60).toFixed(1)} h`, sub: `${num(today && today.sleep_minutes)} min`, hero: true },
+    { label: t("stat.sleep"), value: `${(num(today && today.sleep_minutes) / 60).toFixed(1)} h`, sub: sleepSub, hero: true,
+      tip: night ? t("overnightSleep", { from: fmtClock(night.at), to: night.open ? t("running") : fmtClock(night.end_at), h: fmtMin(night.minutes) }) : null },
     { label: t("stat.care"), value: String(care), sub: "" },
     { label: t("stat.weight"), value: last ? `${last.value} g` : "—", sub: delta !== null ? `${delta > 0 ? "+" : ""}${delta} g` : "" },
     { label: t("stat.notes"), value: String(num(today && today.notes)), sub: "" },
   ];
+  const milestone = night && ceilH !== null && num(night.minutes) >= ceilH * 60
+    ? t("stretchMilestone", { h: fmtMin(night.minutes), c: ceilH }) : null;
   return h("section", { class: "card" },
     h("div", { class: "cardhead" }, h("h2", {}, `${t("summaryTitle")} · ${today ? today.date.slice(5) : ""}`)),
-    h("div", { class: "stats" }, ...stats.map((s) => h("div", { class: "stat" + (s.hero ? " hero" : "") },
-      h("b", {}, s.value), h("span", {}, s.label), s.sub ? h("small", { class: "muted" }, s.sub) : null)))
-  );
+    h("div", { class: "stats" }, ...stats.map((s) => h("div", { class: "stat" + (s.hero ? " hero" : ""), title: s.tip || undefined },
+      h("b", {}, s.value), h("span", {}, s.label), s.sub ? h("small", { class: "muted" }, s.sub) : null))),
+    ...(milestone ? [h("p", { class: "muted", style: "margin:10px 2px 0" }, milestone)] : []));
 }
 
 function stashCard() {
@@ -1720,22 +1735,44 @@ function stashCard() {
   return card;
 }
 
+/* The hunger clock behind the Today card and the notifications. `remind.minutes` is the awake
+   rhythm; while the baby sleeps we defer to what their age can do in one stretch (the longer of
+   the two) — but the clock keeps running across midnight, so at 06:00 a baby that ate at 23:00
+   reads as 7 h. A running feed timer mutes everything: the baby is eating right now. */
+function feedDueState() {
+  if (!lastFeedAt) return null;
+  const mins = minutesBetween(lastFeedAt, localInput(new Date()));
+  if (mins === null) return null;
+  const remind = reminderSettings();
+  const logs = openLogs();
+  const feeding = logs.find((l) => l.kind === "feed") || null;
+  const sleeping = logs.find((l) => l.kind === "sleep") || null;
+  const ceilH = stretchCeilH(ageDaysFromMeta());
+  const threshold = sleeping && ceilH !== null ? Math.max(remind.minutes, ceilH * 60) : remind.minutes;
+  return { mins, threshold, due: !feeding && mins >= threshold, feeding,
+           sleepingAt: sleeping ? sleeping.at : null, ceilH };
+}
+
 function nextFeedCard() {
   const card = h("section", { class: "card" });
-  if (!lastFeedAt) {
+  const st = feedDueState();
+  if (!st) {
     card.append(h("div", { class: "nextfeed" }, h("span", { html: icon("clock", "sm") }), h("span", { class: "muted" }, t("noData"))));
     return card;
   }
-  const mins = minutesBetween(lastFeedAt, localInput(new Date()));
-  const remind = reminderSettings();
-  const due = mins !== null && mins >= remind.minutes;
-  const box = h("div", { class: "nextfeed" + (due ? " due" : "") },
+  const box = h("div", { class: "nextfeed" + (st.due ? " due" : "") },
     h("span", { html: icon("bottle", "sm") }),
-    h("span", {}, `${t("nextFeed")} ${fmtClock(lastFeedAt)} · ${mins} min ${t("nextFeedAgo")}`),
+    h("span", {}, `${t("nextFeed")} ${fmtClock(lastFeedAt)} · ${st.mins} min ${t("nextFeedAgo")}`),
     h("span", { class: "spacer" }),
-    due ? h("b", {}, t("nextFeedDue")) : h("span", { class: "muted" }, `${t("nextFeedIn")} ${remind.minutes - mins} min`)
+    st.feeding ? h("b", {}, `${t("feedRunning")} ${fmtClock(st.feeding.at)}`)
+      : st.due ? h("b", {}, t("nextFeedDue"))
+      : h("span", { class: "muted" }, `${t("nextFeedIn")} ${st.threshold - st.mins} min`)
   );
   card.append(box);
+  // while the baby sleeps and we deliberately wait out the age-typical stretch, say why
+  if (!st.feeding && !st.due && st.sleepingAt && st.ceilH !== null && st.mins >= reminderSettings().minutes)
+    card.append(h("p", { class: "muted", style: "margin:6px 2px 0" },
+      t("nextFeedAsleep", { at: fmtClock(st.sleepingAt), age: ageLabel(meta.age_days), h: st.ceilH })));
   return card;
 }
 
@@ -3188,6 +3225,42 @@ function weightBand(ageDays) {
   return null;
 }
 
+/* Typical ceiling for one unbroken sleep stretch without a feed, by age in days (hours) — the
+   developmental side of "when do babies start sleeping longer at night": newborns genuinely need
+   to eat every ~3 h, the first long stretch usually appears around 2–3 months, and by half a year
+   many nights run 9 h with feeds bracketing them. Unsourced band (no SOURCES.md entry yet), used
+   only to *soften* hunger alerts while the baby is asleep — never as advice to skip a feed. */
+const STRETCH_CEIL_H = [[27, 3], [89, 6], [179, 7], [269, 9], [Infinity, 11]];
+function stretchCeilH(ageDays) {
+  if (ageDays === null || !Number.isFinite(ageDays) || ageDays < 0) return null;
+  const hit = STRETCH_CEIL_H.find(([maxD]) => ageDays <= maxD);
+  return hit ? hit[1] : 11;
+}
+function ageDaysFromMeta() {
+  if (!meta || !meta.birth_date) return null;
+  const n = Number(meta.age_days);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/* Share of [fromMs, toMs] covered by sleep sessions, clamped ≤1 (overlapping double-logs cannot
+   cover more than the whole window). An open timer sleep counts up to now, so a stretch still
+   running at 6 a.m. reads as asleep — that is exactly the midnight-crossing case. */
+function asleepFraction(rows, fromMs, toMs) {
+  const span = toMs - fromMs;
+  if (!(span > 0)) return 0;
+  const nowMs = Date.now();
+  let cov = 0;
+  for (const r of rows) {
+    if (r.kind !== "sleep") continue;
+    const s = Date.parse(r.at);
+    const e = r.end_at ? Date.parse(r.end_at) : (r.timer ? nowMs : NaN);
+    if (!Number.isFinite(s) || !Number.isFinite(e)) continue;
+    const lo = Math.max(s, fromMs), hi = Math.min(e, toMs);
+    if (hi > lo) cov += hi - lo;
+  }
+  return Math.min(1, cov / span);
+}
+
 /* WHO CHS length-for-age, monthly percentiles in cm (S46 girls / S47 boys percentile tables,
    values read straight from the published PDFs). The app does not track the baby's sex, so we
    draw an honest sex-neutral envelope: lo = girls P3, hi = boys P97, mid = average of both P50s. */
@@ -3795,8 +3868,24 @@ function analyzeSignals(rows, completed, ageDays, nowStamp) {
 
   const feeds = sorted.filter((r) => r.kind === "feed" && !(r.timer && !r.end_at)).sort((a, b) => a.at.localeCompare(b.at));
   for (let i = 1; i < feeds.length; i++) {
-    const gap = minutesBetween(feeds[i - 1].end_at || feeds[i - 1].at, feeds[i].at);
-    if (gap !== null && gap > 300) add(gap > 420 ? "bad" : "warn", "sigFeedGapTitle", { n: gap, at: fmtAt(feeds[i].at) }, `${feeds[i - 1].id || feeds[i - 1].at}-${feeds[i].id || feeds[i].at}`);
+    const gapFrom = feeds[i - 1].end_at || feeds[i - 1].at;
+    const gap = minutesBetween(gapFrom, feeds[i].at);
+    if (gap === null) continue;
+    const sid = `${feeds[i - 1].id || feeds[i - 1].at}-${feeds[i].id || feeds[i].at}`;
+    /* A gap the baby mostly slept through is a developmental question, not a missed feed: once
+       nights consolidate, a sleeping two-month-old comfortably manages a 5–6 h stretch. Judge
+       those against the age ceiling (+2 h warn, +4 h bad, which for a newborn lands exactly on
+       the old flat 300/420). Awake gaps keep the classic thresholds. */
+    const ageM = ageAtDate(birthDate, feeds[i].at.slice(0, 10));
+    const ceil = ageM !== null ? stretchCeilH(ageM) : null;
+    const slept = ceil !== null && asleepFraction(sorted, new Date(gapFrom).getTime(), new Date(feeds[i].at).getTime()) >= 0.5;
+    if (slept) {
+      if (gap > ceil * 60 + 240) add("bad", "sigFeedGapTitle", { n: gap, at: fmtAt(feeds[i].at) }, sid);
+      else if (gap > ceil * 60 + 120) add("warn", "sigFeedGapTitle", { n: gap, at: fmtAt(feeds[i].at) }, sid);
+    } else {
+      if (gap > 420) add("bad", "sigFeedGapTitle", { n: gap, at: fmtAt(feeds[i].at) }, sid);
+      else if (gap > 300) add("warn", "sigFeedGapTitle", { n: gap, at: fmtAt(feeds[i].at) }, sid);
+    }
   }
 
   const wet = sorted.filter((r) => r.kind === "diaper" && (r.diaper_type === "wet" || r.diaper_type === "mixed"));
@@ -3999,13 +4088,22 @@ async function renderInsights() {
   }
   let gaps = [];
   const sorted = done.slice().sort((a, b) => a.at.localeCompare(b.at));
+  // sleep sessions decide whether the worst gap was a hungry afternoon or one quiet consolidated
+  // night — from ~2 months on, the night side of that is developmentally normal and stays quiet.
+  let sleepRows = [];
+  try {
+    sleepRows = await loadEntries({ from: days[0] ? days[0].date : null, kind: "sleep", limit: 2000 });
+  } catch { /* offline: gaps are judged on their awake thresholds only */ }
   for (let i = 1; i < sorted.length; i++) {
-    const gap = minutesBetween(sorted[i - 1].end_at || sorted[i - 1].at, sorted[i].at);
-    if (gap !== null && gap < 600) gaps.push({ gap, at: sorted[i].at });
+    const from = sorted[i - 1].end_at || sorted[i - 1].at, to = sorted[i].at;
+    const gap = minutesBetween(from, to);
+    if (gap !== null && gap < 600) gaps.push({ gap, at: to, slept: asleepFraction(sleepRows, new Date(from).getTime(), new Date(to).getTime()) >= 0.5 });
   }
   const avgGap = gaps.length ? Math.round(gaps.reduce((a, g) => a + g.gap, 0) / gaps.length) : null;
   const worst = gaps.length ? gaps.reduce((a, b) => (b.gap > a.gap ? b : a)) : null;
-  if (worst && worst.gap > REF.feedGapWatchMin) {
+  const ceilH = stretchCeilH(ageDaysFromMeta());
+  const worstWarns = worst && worst.gap > (worst.slept && ceilH !== null ? ceilH * 60 + 120 : REF.feedGapWatchMin);
+  if (worstWarns) {
     const extra = avgGap !== null ? ` ${t("insights.intervalBig", { n: avgGap })}.` : "";
     addCard(insightCard("feed", t("insights.gapTitle"), t("insights.gapBig", { n: worst.gap }),
       `${t("insights.gapSub", { t: `${worst.at.slice(5, 10)} ${fmtClock(worst.at)}` })}${extra}`, srcTag(pickSrc(SRC_FOR.feedGap), "warn"), "warn", "card.feedGap"));
@@ -5326,18 +5424,19 @@ async function loadTasks() {
 
 async function refresh() {
   await Promise.all([loadSummary(), loadTasks(), loadPet(), (async () => {
-    if (view === "today") {
-      try {
-        const [feeds, pumps] = await Promise.all([
-          loadEntries({ from: isoDay(new Date()), kind: "feed", limit: 50 }),
-          loadEntries({ from: isoDay(new Date()), kind: "pump", limit: 50 }),
-        ]);
-        const done = [...feeds.filter((r) => !(r.timer && !r.end_at)),
-                      ...pumps.filter((r) => r.fed_ml > 0 && !(r.timer && !r.end_at))];  // a combined session fed the baby too
-        done.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-        lastFeedAt = done.length ? done[0].end_at || done[0].at : null;
-      } catch { lastFeedAt = null; }
-    }
+    // The hunger clock keeps ticking across midnight: look three days back for when the baby
+    // last ate, otherwise the counter would reset to "not enough data" every time the clock passes 00:00.
+    try {
+      const from = isoDay(new Date(Date.now() - 3 * 864e5));
+      const [feeds, pumps] = await Promise.all([
+        loadEntries({ from, kind: "feed", limit: 50 }),
+        loadEntries({ from, kind: "pump", limit: 50 }),
+      ]);
+      const done = [...feeds.filter((r) => !(r.timer && !r.end_at)),
+                    ...pumps.filter((r) => r.fed_ml > 0 && !(r.timer && !r.end_at))];  // a combined session fed the baby too
+      done.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      lastFeedAt = done.length ? done[0].at : null;
+    } catch { lastFeedAt = null; }
   })()]);
   renderLiveBar();
   if (view === "today") renderToday();
@@ -5351,13 +5450,14 @@ async function refresh() {
 
 function checkReminder() {
   const remind = reminderSettings();
-  if (!remind.on || !lastFeedAt) return;
-  const mins = minutesBetween(lastFeedAt, localInput(new Date()));
-  if (mins === null || mins < remind.minutes) return;
+  if (!remind.on) return;
+  const st = feedDueState();
+  if (!st || !st.due) return;  // clock runs across midnight; a running feed mutes it
   const now = Date.now();
-  if (now - remindedAt < remind.minutes * 60000) return;
+  if (now - remindedAt < st.threshold * 60000) return;
   remindedAt = now;
-  notify(`${t("nextFeedDue")} · ${t("nextFeed")} ${fmtClock(lastFeedAt)}`);
+  notify(`${t("nextFeedDue")} · ${t("nextFeed")} ${fmtClock(lastFeedAt)}${
+    st.sleepingAt ? ` · ${t("asleepSince", { at: fmtClock(st.sleepingAt) })}` : ""}`);
 }
 
 async function init() {
