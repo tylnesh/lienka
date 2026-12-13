@@ -91,6 +91,15 @@ check("8 swatches on the scale", dlg.swatches.length === 8 && dlg.swatches.inclu
 check("colour select has the full scale + none", dlg.options.length === 9 && dlg.options.includes("pale"));
 check("hidden by default (type defaults to wet)", dlg.hiddenForWet === true);
 
+// the scale is split into two labelled groups: usually-normal vs worth-attention
+const groups = await page.evaluate(() => [...document.querySelectorAll("#sheetBody .stoolchk .stoolgroup")].map((g) => ({
+  cls: g.className,
+  keys: [...g.nextElementSibling.querySelectorAll(".swatch")].map((s) => s.dataset.key),
+})));
+check("scale splits into two labelled groups", groups.length === 2 && /ok/.test(groups[0].cls) && /care/.test(groups[1].cls));
+check("normal group holds brown green yellow mustard", groups[0] && groups[0].keys.join(",") === "brown,green,yellow,mustard");
+check("attention group holds black pale red other", groups[1] && groups[1].keys.join(",") === "black,pale,red,other");
+
 // switching to a dirty diaper reveals it; back to wet hides it
 await page.click('#sheetBody [data-seg-value="dirty"]');
 await page.waitForTimeout(200);
@@ -172,11 +181,13 @@ const ins = await page.evaluate(() => {
   return {
     found: !!card,
     swatches: card ? card.querySelectorAll(".stoolchk .swatch").length : 0,
+    groups: card ? card.querySelectorAll(".stoolchk .stoolgroup").length : 0,
     text: card ? card.textContent : "",
   };
 });
 check("Insights shows the stool-colour reference card", ins.found);
 check("card carries the 8-swatch scale", ins.swatches === 8);
+check("card groups the scale too (normal vs attention)", ins.groups === 2);
 check("card explains the normal vs doctor-bound colours", /pale|bled/i.test(ins.text) && /red|červen/i.test(ins.text));
 
 await browser.close();

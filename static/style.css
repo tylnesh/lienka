@@ -442,6 +442,9 @@ dialog.sheet form, dialog.sheet > div:not(.sheet-head) { display: flex; flex-dir
 .stoolchk { margin-top: 14px; border: 1px dashed var(--line); border-radius: 12px; padding: 10px 10px 12px; }
 .stoolhead { display: flex; align-items: baseline; gap: 10px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .stoolsw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+/* the two labelled groups: usually-normal vs worth-attention */
+.stoolgroup { font-size: 12px; font-weight: 650; margin: 2px 0 5px; color: var(--muted); }
+.stoolgroup.care { color: var(--warn); margin-top: 10px; }
 .stoolsw .swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 3px;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
   border-radius: 10px; cursor: pointer; font-size: 11.5px; font-weight: 550; }

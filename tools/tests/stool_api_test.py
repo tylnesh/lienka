@@ -59,7 +59,7 @@ today = now.strftime("%Y-%m-%dT%H:%M")
 s, meta = call("GET", "/api/meta")
 check("GET /api/meta answers 200", s == 200)
 check("meta advertises all 8 scale colours incl. pale", meta.get("diaper_colours") == COLOURS)
-check("server version bumped to 1.26", meta.get("version") == "1.26")
+check("server version bumped to 1.27", meta.get("version") == "1.27")
 
 # every colour on the scale is accepted; pale is the point of v1.26
 entry_ids = []

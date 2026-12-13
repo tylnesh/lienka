@@ -59,6 +59,7 @@ const I18N = {
       take: "Odfotiť", upload: "Nahrať", reticule: "Cieľ presuň na stolicu",
       match: "Najbližšia farba: {name}", low: "Farba nie je taká jednoznačná — potvrdź ju ručne alebo presuň cieľ.",
       savePhoto: "Uložiť fotku k záznamu", photosFail: "Záznam uložený, fotka sa nepodarila nahrieť.",
+      groupOk: "Bežné farby", groupCare: "Zaslušia pozornosť",
       cardNote: "Normálne farby v škále sú v poriadku — bledá (hlinitá), červená a čierna po 3. dni patria lekárovi.",
       note: {
         black: "Čierna dechtovitá stolica (mekónium) je normálna v prvých 1 – 3 dňoch. Po 3. dni môže byť varovaním [S223].",
@@ -363,6 +364,7 @@ const I18N = {
       take: "Take photo", upload: "Upload", reticule: "Drag the target onto the stool",
       match: "Closest colour: {name}", low: "The colour isn't that clear-cut — confirm it manually or move the target.",
       savePhoto: "Save the photo with the entry", photosFail: "Entry saved, the photo could not be uploaded.",
+      groupOk: "Normal colours", groupCare: "Worth attention",
       cardNote: "Normal colours on the scale are fine — pale (clay), red and black after day 3 belong with the doctor.",
       note: {
         black: "Black, tarry stool (meconium) is normal for the first 1–3 days. After day 3 it can be a warning [S223].",
@@ -3860,15 +3862,18 @@ async function attachScalePhotos(entryId, state) {
    cholestasis flag, S223/S225) is a first-class value, not just "other".
    A saved photo goes through the same /photo endpoint as scale photos and stays
    in the family DB. */
+/* group: "ok" = usually normal per the sources; "care" = deserves attention
+   (pale/red always, black after day 3, other = describe it). The per-colour
+   note keeps the nuance — e.g. black in days 1–3 is normal meconium. */
 const STOOL_SCALE = [
-  { key: "black", hex: "#221610" },
-  { key: "brown", hex: "#6b4a2e", refs: ["#6b4a2e", "#b08a5c"] }, // dark brown + formula tan
-  { key: "green", hex: "#5d7c39", refs: ["#5d7c39", "#7d8a4a"] }, // green + olive
-  { key: "yellow", hex: "#e7c23e", refs: ["#e7c23e", "#f0d25c"] },
-  { key: "mustard", hex: "#d29b3a", refs: ["#d29b3a", "#c9882e"] },
-  { key: "pale", hex: "#e5dcc6", refs: ["#e5dcc6", "#d9cfb6"] },
-  { key: "red", hex: "#96291f", refs: ["#96291f", "#7d1f17"] },
-  { key: "other", hex: "#8b857a" }
+  { key: "black", hex: "#221610", group: "care" },
+  { key: "brown", hex: "#6b4a2e", refs: ["#6b4a2e", "#b08a5c"], group: "ok" }, // dark brown + formula tan
+  { key: "green", hex: "#5d7c39", refs: ["#5d7c39", "#7d8a4a"], group: "ok" }, // green + olive
+  { key: "yellow", hex: "#e7c23e", refs: ["#e7c23e", "#f0d25c"], group: "ok" },
+  { key: "mustard", hex: "#d29b3a", refs: ["#d29b3a", "#c9882e"], group: "ok" },
+  { key: "pale", hex: "#e5dcc6", refs: ["#e5dcc6", "#d9cfb6"], group: "care" },
+  { key: "red", hex: "#96291f", refs: ["#96291f", "#7d1f17"], group: "care" },
+  { key: "other", hex: "#8b857a", group: "care" }
 ];
 
 function hexToRgb(hex) {
@@ -3970,7 +3975,7 @@ function buildStoolCheck({ context, entry = null, colourInput = null, typeInput 
 
   const noteEl = h("small", { class: "stoolnote" });
   const resEl = h("p", { class: "stoolres hidden" });
-  const swWrap = h("div", { class: "stoolsw" });
+  const swGrids = { ok: h("div", { class: "stoolsw" }), care: h("div", { class: "stoolsw" }) };
   const swBtns = new Map();
   const setNote = (key) => { noteEl.textContent = key ? t(`stoolchk.note.${key}`) : ""; };
   const applySelection = (key) => {
@@ -3999,7 +4004,7 @@ function buildStoolCheck({ context, entry = null, colourInput = null, typeInput 
       }
     }, h("span", { class: "dot" }), h("span", { class: "sname" }, t(`diaper_colours.${s.key}`)));
     swBtns.set(s.key, b);
-    swWrap.append(b);
+    swGrids[s.group].append(b);
   }
 
   if (colourInput) {
@@ -4012,8 +4017,12 @@ function buildStoolCheck({ context, entry = null, colourInput = null, typeInput 
     if (entry && entry.diaper_colour) applySelection(entry.diaper_colour);
   }
 
-  // note line + a real source tag (the [S223…] in the notes is its shorthand)
-  box.append(swWrap, h("div", { class: "stoolnoterow" }, noteEl, srcTag(pickSrc(SRC_FOR.stoolColour))), resEl);
+  // note line + a real source tag (the [S223…] in the notes is its shorthand).
+  // The scale is split in two labelled groups: what is usually normal vs what
+  // deserves attention (pale/red always, black after day 3, other = describe it).
+  for (const g of ["ok", "care"])
+    box.append(h("div", { class: `stoolgroup ${g}` }, t(g === "ok" ? "stoolchk.groupOk" : "stoolchk.groupCare")), swGrids[g]);
+  box.append(h("div", { class: "stoolnoterow" }, noteEl, srcTag(pickSrc(SRC_FOR.stoolColour))), resEl);
 
   /* --- photo comparator --- */
   const img = h("img", { class: "stoolimg", alt: "" });
