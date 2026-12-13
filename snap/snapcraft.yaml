@@ -47,7 +47,9 @@ apps:
 parts:
   lienka:
     plugin: nil
-    source: .
+    # repo root: this yaml lives in snap/, and override-build copies only
+    # server.py + static/ + the launcher into the snap (nothing else lands in it)
+    source: ..
     stage-packages: [python3, tzdata]
     override-build: |
       set -eu
