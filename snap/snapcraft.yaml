@@ -47,9 +47,11 @@ apps:
 parts:
   lienka:
     plugin: nil
-    # repo root: this yaml lives in snap/, and override-build copies only
-    # server.py + static/ + the launcher into the snap (nothing else lands in it)
-    source: ..
+    # NOTE: pack from the REPO ROOT (`snapcraft pack` in the checkout root).
+    # The part source is resolved against the cwd, and this yaml lives in
+    # snap/ (auto-discovered); snapcraft then sees the repo as the project,
+    # so source: . = repo root and snap/hooks/ is picked up for hooks.
+    source: .
     stage-packages: [python3, tzdata]
     override-build: |
       set -eu
