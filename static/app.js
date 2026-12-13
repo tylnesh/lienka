@@ -17,7 +17,7 @@ const I18N = {
       bath: "kúpanie", medication: "liek · dávka", activity: "poradna · hra", task: "pripomienka", measure: "váha · teplota", note: "text",
     },
     diaper_types: { wet: "Mokrá", dirty: "Stolica", mixed: "Zmiešaná" },
-    diaper_colours: { mustard: "Musťardová", yellow: "Žltá", green: "Zelená", brown: "Hnedá", black: "Čierna (mekónium)", red: "Červená", other: "Iná" },
+    diaper_colours: { mustard: "Musťardová", yellow: "Žltá", green: "Zelená", brown: "Hnedá", black: "Čierna (mekónium)", red: "Červená", pale: "Bledá (hlinitá)", other: "Iná" },
     feed_methods: { breast_left: "Ľavý prs", breast_right: "Pravý prs", bottle_expressed: "Fľaša – odstriekané", bottle_formula: "Fľaša – umelé" },
     quick_feed_methods: { breast_left: "Ľavý prs", breast_right: "Pravý prs", bottle_expressed: "fľaša", bottle_formula: "umelé" },
     pump_sides: { left: "Ľavý", right: "Pravý", both: "Oboje" },
@@ -53,6 +53,23 @@ const I18N = {
       delta: "Vypila: +{g} g (~{ml} ml)", bad: "Rozdiel {g} g nedáva zmysel – skontrolujte hodnoty.",
       offer: "Chcete doplniť fotky z váh?", offerBtn: "Doplniť váhy",
       photosFail: "Záznam uložený, fotky sa nepodarilo nahrať.",
+    },
+    stoolchk: {
+      title: "Farba stolice", sub: "Porovnaj fotku plienky so škálou — najbližšia farba sa označí sama.",
+      take: "Odfotiť", upload: "Nahrať", reticule: "Cieľ presuň na stolicu",
+      match: "Najbližšia farba: {name}", low: "Farba nie je taká jednoznačná — potvrdź ju ručne alebo presuň cieľ.",
+      savePhoto: "Uložiť fotku k záznamu", photosFail: "Záznam uložený, fotka sa nepodarila nahrieť.",
+      cardNote: "Normálne farby v škále sú v poriadku — bledá (hlinitá), červená a čierna po 3. dni patria lekárovi.",
+      note: {
+        black: "Čierna dechtovitá stolica (mekónium) je normálna v prvých 1 – 3 dňoch. Po 3. dni môže byť varovaním [S223].",
+        brown: "Hnedá až piesková — typická pre deti na umelom mlieku [S224].",
+        green: "Zelená je normálna — objavuje sa aj pri umelom mlieku. Nie je to varovanie [S224, S225].",
+        yellow: "Žltá — typická pre dojčené deti [S223, S224].",
+        mustard: "Musťardová — klasická farba stolice dojčeného dieťaťa [S223].",
+        pale: "Bledá / hlinitá / sivastá — možný problém s pečeňou. Kontaktujte lekára čo najskôr; v prvých týždňoch je to časovo kritické [S223, S225].",
+        red: "Červená môže znamenať krv — poraďte sa s lekárom [S223].",
+        other: "Nezodpovedá farbe zo škály — napíšte ju do poznámky.",
+      },
     },
     pet: {
       title: "Lienka",
@@ -156,7 +173,7 @@ const I18N = {
       qStool: "Priemer {n} stolíc/deň (od 4. dňa sa uvádza aspoň 2) – skontrolovať príjem.",
       qFeedLow: "Priemer {n} kŕmení/deň (spravidla aspoň 8 – 12 a viac) – posúdiť kojenie.",
       qGap: "Najdlhšia pauza {n} min ({d}) – dohodnúť, či budiť na kŕmenie a dokedy.",
-      qColour: "{colour} stolica ({d}) – overiť, či nie je varovaním.",
+      qColour: "{colour} stolica ({d}) – bledá (hlinitá) alebo červená = kontakt s lekárom; čierna po 3. dni – overiť.",
       qMl: "Kŕmenie {ml} ml ({d}) – overiť množstvo vo veku {age} dní.",
       qVitaminD: "Dávame vitamín D {iu} IU/deň – porovnať s odporúčaniami (ESPGHAN/EAP 400 IU; SK prax 600 – 800 IU od 2. týždňa), dĺžku potvrdiť u lekára.",
       qWeightCadence: "Vážime {n}× týždenne – potvrdiť, ako často vážiť a či merať aj u lekára.",
@@ -251,7 +268,7 @@ const I18N = {
       sigFeedGapTitle: "Dlhá pauza", sigFeedGapText: "Pauza {n} min medzi kŕmeniami ({at}) – možno dlhý spánok alebo zabudnuté kŕmenie.",
       sigFeedClusterTitle: "Veľa kŕmení", sigFeedClusterText: "{date}: {n} kŕmení – združené kŕmenie (cluster feeding) alebo duplicitné záznamy.",
       sigNoWetTitle: "Žiadna mokrá plenka", sigNoWetText: "Od {last} nebola zaznamenaná mokrá plenka – pri dehydratácii alebo ak záznamy chýbajú.",
-      sigStoolColourTitle: "Farba stolice", sigStoolColourText: "{colour} stolica {at} – čierna po 3. dni alebo červená môžu byť varovanie.",
+      sigStoolColourTitle: "Farba stolice", sigStoolColourText: "{colour} stolica {at} – čierna po 3. dni, červená aj bledá (hlinitá) môžu byť varovanie.",
       sigTempHighTitle: "Teplota", sigTempHighText: "{t} °C {at} – do 3 mesiacov pri 38 °C kontaktovať lekára.",
       sigTempLowTitle: "Nízka teplota", sigTempLowText: "{t} °C {at} – skontroluj meranie a dieťa.",
       sigWeightJumpTitle: "Skok v hmotnosti", sigWeightJumpText: "{from} → {to} g ({per} g/deň) – možno preklep.",
@@ -304,7 +321,7 @@ const I18N = {
       bath: "bath time", medication: "drug · dose", activity: "clinic · play", task: "reminder", measure: "weight · temp", note: "text",
     },
     diaper_types: { wet: "Wet", dirty: "Dirty", mixed: "Mixed" },
-    diaper_colours: { mustard: "Mustard", yellow: "Yellow", green: "Green", brown: "Brown", black: "Black (meconium)", red: "Red", other: "Other" },
+    diaper_colours: { mustard: "Mustard", yellow: "Yellow", green: "Green", brown: "Brown", black: "Black (meconium)", red: "Red", pale: "Pale (clay)", other: "Other" },
     feed_methods: { breast_left: "Left breast", breast_right: "Right breast", bottle_expressed: "Bottle – expressed", bottle_formula: "Bottle – formula" },
     quick_feed_methods: { breast_left: "Left breast", breast_right: "Right breast", bottle_expressed: "bottle", bottle_formula: "formula" },
     pump_sides: { left: "Left", right: "Right", both: "Both" },
@@ -340,6 +357,23 @@ const I18N = {
       delta: "Drank: +{g} g (~{ml} ml)", bad: "Difference {g} g makes no sense – check the values.",
       offer: "Add scale photos?", offerBtn: "Add scale",
       photosFail: "Entry saved, photos could not be uploaded.",
+    },
+    stoolchk: {
+      title: "Stool colour", sub: "Compare a photo of the nappy with the scale — the closest colour is picked for you.",
+      take: "Take photo", upload: "Upload", reticule: "Drag the target onto the stool",
+      match: "Closest colour: {name}", low: "The colour isn't that clear-cut — confirm it manually or move the target.",
+      savePhoto: "Save the photo with the entry", photosFail: "Entry saved, the photo could not be uploaded.",
+      cardNote: "Normal colours on the scale are fine — pale (clay), red and black after day 3 belong with the doctor.",
+      note: {
+        black: "Black, tarry stool (meconium) is normal for the first 1–3 days. After day 3 it can be a warning [S223].",
+        brown: "Brown to tan — typical for formula-fed babies [S224].",
+        green: "Green is normal — it can appear with formula too. Not a warning [S224, S225].",
+        yellow: "Yellow — typical for breastfed babies [S223, S224].",
+        mustard: "Mustard — the classic colour of a breastfed baby's stool [S223].",
+        pale: "Pale / clay / grey — possible liver problem. Contact a doctor promptly; in the first weeks this is time-critical [S223, S225].",
+        red: "Red can mean blood — talk to your doctor [S223].",
+        other: "Doesn't match a colour on the scale — describe it in the note.",
+      },
     },
     pet: {
       title: "Lienka",
@@ -442,7 +476,7 @@ const I18N = {
       qStool: "Average {n} stools/day (at least 2 expected from day 4) – check intake.",
       qFeedLow: "Average {n} feeds/day (typically 8–12 or more) – assess feeding.",
       qGap: "Longest gap {n} min ({d}) – agree whether to wake for feeds and until when.",
-      qColour: "{colour} stool ({d}) – check whether it is a warning.",
+      qColour: "{colour} stool ({d}) – pale/clay or red = contact the doctor; black after day 3 – check.",
       qMl: "Feed of {ml} ml ({d}) – check the volume at age {age} days.",
       qVitaminD: "We give vitamin D {iu} IU/day – compare with guidance (ESPGHAN/EAP 400 IU; SK practice 600–800 IU from week 2), confirm duration with the doctor.",
       qWeightCadence: "We weigh {n}× per week – confirm how often to weigh and whether at the doctor too.",
@@ -537,7 +571,7 @@ const I18N = {
       sigFeedGapTitle: "Long gap", sigFeedGapText: "{n} min gap between feeds ({at}) – possible long sleep or missed feed.",
       sigFeedClusterTitle: "Many feeds", sigFeedClusterText: "{date}: {n} feeds – cluster feeding or duplicate entries.",
       sigNoWetTitle: "No wet nappy", sigNoWetText: "No wet nappy logged since {last} – dehydration or missing logs.",
-      sigStoolColourTitle: "Stool colour", sigStoolColourText: "{colour} stool {at} – black after day 3 or red can be a warning.",
+      sigStoolColourTitle: "Stool colour", sigStoolColourText: "{colour} stool {at} – black after day 3, red or pale/clay can be a warning.",
       sigTempHighTitle: "Temperature", sigTempHighText: "{t} °C {at} – under 3 months at 38 °C contact a doctor.",
       sigTempLowTitle: "Low temperature", sigTempLowText: "{t} °C {at} – check measurement and baby.",
       sigWeightJumpTitle: "Weight jump", sigWeightJumpText: "{from} → {to} g ({per} g/day) – possible typo.",
@@ -3130,6 +3164,14 @@ const SOURCES = {
     url: "https://abm.memberclicks.net/assets/DOCUMENTS/PROTOCOLS/3-supplementation-protocol-english.pdf" },
   S125: { label: "insights.srcPtgh", region: "PL", title: "PTGHiŻDz — Zasady żywienia zdrowych niemowląt (Standardy Medyczne 2021)",
     url: "https://ptghizd.pl/cm/uploads/2021/04/smp_01_2021_zasady_zywienia_zdrowych_niemowlat.pdf" },
+  S223: { label: "insights.srcAap", region: "US", title: "AAP / HealthyChildren.org — The Many Colors of Baby Poop",
+    url: "https://www.healthychildren.org/English/ages-stages/baby/Pages/The-Many-Colors-of-Poop.aspx" },
+  S224: { label: "insights.srcNhs", region: "UK", title: "NHS — How to change your baby's nappy (newborn poo colours)",
+    url: "https://www.nhs.uk/baby/caring-for-a-newborn/how-to-change-your-babys-nappy/" },
+  S225: { label: "insights.srcNhs", region: "UK", title: "Lewisham & Greenwich NHS — Stool Chart bookmark (health-visitor handout)",
+    url: "https://myhv.lgt.nhs.uk/wp-content/uploads/2018/08/Stool-Chart-Bookmark.pdf" },
+  S226: { label: "insights.srcAap", region: "US", title: "AAP / HealthyChildren.org — Baby's First Days: Bowel Movements & Urination",
+    url: "https://www.healthychildren.org/English/ages-stages/baby/Pages/Babys-First-Days-Bowel-Movements-and-Urination.aspx" },
 };
 
 /* which registered sources back each tip, priority order (first enabled one is cited).
@@ -3143,6 +3185,9 @@ const SRC_FOR = {
   feedGap: ["S43", "S124"],
   wet: ["S31", "S29"],
   stool: ["S31", "S29"],
+  // normal colour variants: AAP patient page + NHS nappy page + LGT NHS Stool Chart (S223–S225);
+  // red-flag wording meanwhile rests on the AAP CPG [S48] — see SOURCES.md
+  stoolColour: ["S223", "S225", "S224", "S48"],
   fever: ["S116", "S117"],
   intake: ["S125", "S124"],
 };
@@ -3160,7 +3205,7 @@ const SIG_SRC = {
   sigMlHighTitle: SRC_FOR.intake,
   sigTempHighTitle: SRC_FOR.fever,
   sigTempLowTitle: SRC_FOR.fever,
-  sigStoolColourTitle: ["S122", "S123"],
+  sigStoolColourTitle: SRC_FOR.stoolColour,
 };
 
 function srcOffList() { try { const v = JSON.parse(localStorage.getItem("baby.srcOff") || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
@@ -3803,6 +3848,301 @@ async function attachScalePhotos(entryId, state) {
   }
 }
 
+/* ---------- stool colour checker ----------
+   Visual scale of the eight stool colours from the registered chart literature
+   (S223–S226) plus a photo comparator. Everything is client-side canvas math —
+   no AI, no network: per-channel MEDIAN of a draggable reticle disc (the median,
+   not the mean, so a speckled stool does not average into mush), an automatic
+   white-balance anchored on the white nappy pixels of the same photo, then
+   sRGB→Lab (D65) and ΔE76 against per-value shade references (hidden sub-shades,
+   e.g. formula tan #b08a5c → "brown"). ΔE > 12 = "not clear-cut" → the UI shows
+   the closest colour with a hint and never auto-picks. "pale" (clay/grey =
+   cholestasis flag, S223/S225) is a first-class value, not just "other".
+   A saved photo goes through the same /photo endpoint as scale photos and stays
+   in the family DB. */
+const STOOL_SCALE = [
+  { key: "black", hex: "#221610" },
+  { key: "brown", hex: "#6b4a2e", refs: ["#6b4a2e", "#b08a5c"] }, // dark brown + formula tan
+  { key: "green", hex: "#5d7c39", refs: ["#5d7c39", "#7d8a4a"] }, // green + olive
+  { key: "yellow", hex: "#e7c23e", refs: ["#e7c23e", "#f0d25c"] },
+  { key: "mustard", hex: "#d29b3a", refs: ["#d29b3a", "#c9882e"] },
+  { key: "pale", hex: "#e5dcc6", refs: ["#e5dcc6", "#d9cfb6"] },
+  { key: "red", hex: "#96291f", refs: ["#96291f", "#7d1f17"] },
+  { key: "other", hex: "#8b857a" }
+];
+
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-fA-F]{6})$/.exec(String(hex).trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/* sRGB 0–255 → CIE L*a*b*, D65 reference white (standard formula). Lab
+   distances (ΔE76) are what make the comparison perceptual rather than a
+   naive RGB one. */
+function rgbToLab(rgb) {
+  const lin = (v) => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; };
+  const R = lin(rgb[0]), G = lin(rgb[1]), B = lin(rgb[2]);
+  let X = (R * 0.4124564 + G * 0.3575761 + B * 0.1804375) / 0.95047;
+  let Y = R * 0.2126729 + G * 0.7151522 + B * 0.0721750;
+  let Z = (R * 0.0193339 + G * 0.1191920 + B * 0.9503041) / 1.08883;
+  const f = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  X = f(X); Y = f(Y); Z = f(Z);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+}
+
+function deltaE76(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+
+/* Every scale shade, converted once to Lab at load. */
+const STOOL_REFS = STOOL_SCALE.flatMap((s) => (s.refs || [s.hex]).map((hex) => ({ key: s.key, lab: rgbToLab(hexToRgb(hex)) })));
+
+/* Closest scale value for a Lab colour → { key, d } (d = ΔE76). */
+function matchStoolColour(lab) {
+  let best = null;
+  for (const ref of STOOL_REFS) {
+    const d = deltaE76(lab, ref.lab);
+    if (!best || d < best.d) best = { key: ref.key, d };
+  }
+  return best;
+}
+
+/* Per-channel median of the disc centred at (xFrac, yFrac) with radius
+   rFrac × the shorter edge, white-balanced against the nappy's own white
+   pixels (bright near-neutral pixels, ≥ 2 % of a 4-px-stride sample; per-
+   channel gain 255/mean clamped to 0.65–1.75 so a dark room cannot blow the
+   balance up). Works on a down-scaled copy (≤ 800 px on the long edge) so a
+   full-res phone photo stays in the single-digit milliseconds. */
+async function stoolSamplePixels(imgEl, xFrac, yFrac, rFrac) {
+  const sc = Math.min(1, 800 / Math.max(imgEl.naturalWidth, imgEl.naturalHeight));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(imgEl.naturalWidth * sc));
+  cv.height = Math.max(1, Math.round(imgEl.naturalHeight * sc));
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(imgEl, 0, 0, cv.width, cv.height);
+  const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  const W = cv.width, H = cv.height;
+  // nappy-white anchor: bright and near-grey
+  let wn = 0, wr = 0, wg = 0, wb = 0, total = 0;
+  for (let y = 0; y < H; y += 4)
+    for (let x = 0; x < W; x += 4) {
+      const i = (y * W + x) * 4;
+      const R = px[i], G = px[i + 1], B = px[i + 2];
+      total++;
+      if (0.2126 * R + 0.7152 * G + 0.0722 * B >= 195 && Math.max(R, G, B) - Math.min(R, G, B) <= 30) { wn++; wr += R; wg += G; wb += B; }
+    }
+  const useWB = wn >= Math.max(4, total * 0.02);
+  const gain = (m) => Math.min(1.75, Math.max(0.65, 255 / (m || 1)));
+  const gr = useWB ? gain(wr / wn) : 1, gg = useWB ? gain(wg / wn) : 1, gb = useWB ? gain(wb / wn) : 1;
+  // disc median
+  const r = Math.max(2, rFrac * Math.min(W, H));
+  const cx = xFrac * W, cy = yFrac * H;
+  const rs = [], gs = [], bs = [];
+  const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r));
+  const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
+  for (let y = y0; y <= y1; y += 2)
+    for (let x = x0; x <= x1; x += 2) {
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy > r * r) continue;
+      const i = (y * W + x) * 4;
+      rs.push(px[i] * gr); gs.push(px[i + 1] * gg); bs.push(px[i + 2] * gb);
+    }
+  if (!rs.length) return null;
+  const med = (a) => a.sort((u, v) => u - v)[a.length >> 1];
+  const c255 = (v) => Math.min(255, Math.max(0, Math.round(v)));
+  return { r: c255(med(rs)), g: c255(med(gs)), b: c255(med(bs)) };
+}
+
+/* Shared component: swatch scale + photo comparator.
+   context "dialog" — inside the diaper entry dialog: swatches sync two-way
+   with the diaper_colour <select>, the whole box hides for "wet" diapers,
+   and the photo can be saved with the entry (photo_a, same endpoint as the
+   scale photos; "Save photo" checkbox defaults ON).
+   context "card"   — Insights reference card: same comparator, no select,
+   nothing is ever saved. */
+function buildStoolCheck({ context, entry = null, colourInput = null, typeInput = null }) {
+  const box = h("div", { class: "stoolchk" });
+  const state = { img: null, xFrac: 0.5, yFrac: 0.5, hadSaved: false, saveOn: true };
+  const RET_R = 0.16; // reticle radius as a fraction of the shorter edge
+
+  if (context === "dialog")
+    box.append(h("div", { class: "stoolhead" }, h("b", {}, t("stoolchk.title")), h("span", {}, t("stoolchk.sub"))));
+
+  const noteEl = h("small", { class: "stoolnote" });
+  const resEl = h("p", { class: "stoolres hidden" });
+  const swWrap = h("div", { class: "stoolsw" });
+  const swBtns = new Map();
+  const setNote = (key) => { noteEl.textContent = key ? t(`stoolchk.note.${key}`) : ""; };
+  const applySelection = (key) => {
+    for (const [k, b] of swBtns) b.classList.toggle("on", k === key);
+    setNote(key);
+  };
+  // programmatic select → do NOT let the change handler treat it as a manual pick
+  let suppressSel = false;
+  const setSelect = (key) => {
+    if (!colourInput || colourInput.value === key) return;
+    suppressSel = true;
+    colourInput.value = key;
+    colourInput.dispatchEvent(new Event("change", { bubbles: true }));
+    suppressSel = false;
+  };
+
+  for (const s of STOOL_SCALE) {
+    const b = h("button", {
+      type: "button", class: "swatch", "data-key": s.key, style: `--sw: ${s.hex}`,
+      onclick: () => {
+        // a manual pick always wins over an auto-match
+        for (const [k, el] of swBtns) { el.classList.toggle("on", k === s.key); if (k !== s.key) el.classList.remove("matched"); }
+        setNote(s.key);
+        resEl.classList.add("hidden");
+        setSelect(s.key);
+      }
+    }, h("span", { class: "dot" }), h("span", { class: "sname" }, t(`diaper_colours.${s.key}`)));
+    swBtns.set(s.key, b);
+    swWrap.append(b);
+  }
+
+  if (colourInput) {
+    colourInput.addEventListener("change", () => {
+      if (suppressSel) return;
+      for (const b of swBtns.values()) b.classList.remove("matched");
+      resEl.classList.add("hidden");
+      applySelection(colourInput.value);
+    });
+    if (entry && entry.diaper_colour) applySelection(entry.diaper_colour);
+  }
+
+  // note line + a real source tag (the [S223…] in the notes is its shorthand)
+  box.append(swWrap, h("div", { class: "stoolnoterow" }, noteEl, srcTag(pickSrc(SRC_FOR.stoolColour))), resEl);
+
+  /* --- photo comparator --- */
+  const img = h("img", { class: "stoolimg", alt: "" });
+  const ret = h("div", { class: "reticule", title: t("stoolchk.reticule") });
+  const prev = h("div", { class: "stoolprev hidden" }, img, ret);
+  const fileCam = h("input", { type: "file", accept: "image/*", capture: "environment", class: "hidden" });
+  const fileUp = h("input", { type: "file", accept: "image/*", class: "hidden" });
+  const btnCam = h("button", { type: "button", class: "mini ghost", html: icon("camera", "sm") + " " + t("stoolchk.take"), onclick: () => fileCam.click() });
+  const btnUp = h("button", { type: "button", class: "mini ghost", html: icon("upload", "sm") + " " + t("stoolchk.upload"), onclick: () => fileUp.click() });
+
+  // reticle size/position from the RENDERED image box, so any aspect ratio works
+  const sizeReticle = () => {
+    const w = img.clientWidth, hh = img.clientHeight;
+    if (!w || !hh) return;
+    const d = Math.max(24, Math.round(2 * RET_R * Math.min(w, hh)));
+    ret.style.width = d + "px";
+    ret.style.height = d + "px";
+    ret.style.left = (state.xFrac * w - d / 2) + "px";
+    ret.style.top = (state.yFrac * hh - d / 2) + "px";
+  };
+
+  const runMatch = async () => {
+    if (!state.img) return;
+    let m;
+    try {
+      const med = await stoolSamplePixels(img, state.xFrac, state.yFrac, RET_R);
+      if (!med) return;
+      m = matchStoolColour(rgbToLab([med.r, med.g, med.b]));
+    } catch { return; }
+    for (const [k, b] of swBtns) b.classList.toggle("matched", k === m.key);
+    resEl.textContent = t("stoolchk.match", { name: t(`diaper_colours.${m.key}`) }) + (m.d > 12 ? " · " + t("stoolchk.low") : "");
+    resEl.classList.remove("hidden");
+    if (m.d <= 12) { // confident → auto-pick; "not clear" → hint only, user decides
+      for (const [k, b] of swBtns) b.classList.toggle("on", k === m.key);
+      setNote(m.key);
+      setSelect(m.key);
+    }
+  };
+  let matchTimer = 0;
+  const queueMatch = () => { clearTimeout(matchTimer); matchTimer = setTimeout(runMatch, 60); };
+
+  // tap/drag anywhere on the preview re-aims the reticle (clamped so the disc
+  // stays inside the image); pointer events cover both touch and mouse
+  let dragging = false;
+  const clampFrac = (v) => Math.min(0.84, Math.max(0.16, v));
+  const aimAt = (e) => {
+    const r = prev.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return;
+    state.xFrac = clampFrac((e.clientX - r.left) / r.width);
+    state.yFrac = clampFrac((e.clientY - r.top) / r.height);
+    sizeReticle();
+    queueMatch();
+  };
+  prev.addEventListener("pointerdown", (e) => { dragging = true; try { prev.setPointerCapture(e.pointerId); } catch { /* fine */ } aimAt(e); });
+  prev.addEventListener("pointermove", (e) => { if (dragging) aimAt(e); });
+  prev.addEventListener("pointerup", () => { dragging = false; runMatch(); });
+  prev.addEventListener("pointercancel", () => { dragging = false; });
+
+  const showPhoto = (dataUrl, doMatch) => {
+    state.img = dataUrl;
+    img.onload = () => {
+      prev.classList.remove("hidden");
+      requestAnimationFrame(() => { sizeReticle(); if (doMatch) runMatch(); });
+    };
+    img.src = dataUrl;
+  };
+  const handle = async (f) => {
+    if (!f) return;
+    try { showPhoto(await compressImage(f), true); } catch { /* keep the previous photo */ }
+  };
+  fileCam.addEventListener("change", () => { handle(fileCam.files && fileCam.files[0]); fileCam.value = ""; });
+  fileUp.addEventListener("change", () => { handle(fileUp.files && fileUp.files[0]); fileUp.value = ""; });
+
+  box.append(prev, h("div", { class: "stoolrow" }, btnCam, btnUp, fileCam, fileUp));
+
+  /* --- save toggle (dialog only): default ON, unchecked ⇒ the entry keeps no photo --- */
+  let saveChk = null;
+  if (context === "dialog") {
+    saveChk = h("input", { type: "checkbox" });
+    saveChk.checked = true;
+    box.append(h("label", { class: "chkrow" }, saveChk, t("stoolchk.savePhoto")));
+    if (entry && entry.id) {
+      // prefill an already-saved photo (same pattern as the scale photos); no
+      // auto-match on open — the select keeps the stored value until she interacts
+      api(`${API.entries}/${entry.id}/photos`).then((p) => {
+        if (!p || !p.photo_a) return;
+        state.hadSaved = true;
+        showPhoto(p.photo_a, false);
+      }).catch(() => {});
+    }
+  }
+
+  const flushPhoto = async (entryId) => {
+    if (!saveChk) return; // card context: reference only, nothing is ever saved
+    state.saveOn = saveChk.checked;
+    if (state.saveOn && state.img) {
+      await api(`${API.entries}/${entryId}/photo`, { method: "POST", body: JSON.stringify({ slot: "a", data: state.img }) });
+    } else if (state.hadSaved && !state.saveOn) {
+      // she opted the photo out of this entry ⇒ clear what was saved before
+      await api(`${API.entries}/${entryId}/photo`, { method: "POST", body: JSON.stringify({ slot: "a", data: "" }) });
+    }
+  };
+
+  const syncVisibility = () => {
+    if (!typeInput) return;
+    box.classList.toggle("hidden", typeInput.dataset.value === "wet");
+  };
+
+  return { box, state, syncVisibility, flushPhoto };
+}
+
+/* Insights reference card: the same checker with no entry behind it — compare
+   a photo against the scale, that is all. Dismissible like any other card. */
+function stoolColourCard() {
+  if (isDismissed("card.stoolColour")) return null;
+  const ctl = buildStoolCheck({ context: "card" });
+  const node = h("div", { class: "insight", style: kindColorVar("diaper") },
+    h("div", { class: "ihead" },
+      h("span", { class: "qi", html: icon("diaper", "sm") }),
+      h("h3", {}, t("stoolchk.title")),
+      h("span", { class: "spacer" }),
+      dismissButton({ sid: "card.stoolColour", sev: "info" }, t("stoolchk.title"), () => leaveNode(node))
+    ),
+    h("p", {}, t("stoolchk.cardNote")),
+    ctl.box
+  );
+  return node;
+}
+
 function ageAtDate(birthDate, date) {
   if (!birthDate || !date) return null;
   return Math.round((new Date(date) - new Date(birthDate)) / 864e5);
@@ -3849,6 +4189,8 @@ function analyzeSignals(rows, completed, ageDays, nowStamp) {
     if (r.kind === "diaper" && r.diaper_colour) {
       const entryAge = ageAtDate(birthDate, r.at.slice(0, 10));
       if (r.diaper_colour === "red") add("bad", "sigStoolColourTitle", { colour: t(`diaper_colours.${r.diaper_colour}`), at: fmtAt(r.at) }, r.id);
+      // pale/clay = the time-critical cholestasis flag (S223/S225; AAP CPG S48) — never gated on age
+      if (r.diaper_colour === "pale") add("bad", "sigStoolColourTitle", { colour: t(`diaper_colours.${r.diaper_colour}`), at: fmtAt(r.at) }, r.id);
       if (r.diaper_colour === "black" && entryAge !== null && entryAge > 3) add("warn", "sigStoolColourTitle", { colour: t(`diaper_colours.${r.diaper_colour}`), at: fmtAt(r.at) }, r.id);
     }
   }
@@ -4125,6 +4467,9 @@ async function renderInsights() {
     addCard(insightCard("diaper", t("insights.stoolTitle"), t("insights.stoolBig", { n: fmtNum(Math.round(stoolPerDay * 10) / 10) }),
       `${ok ? t("insights.stoolOk") : t("insights.stoolLow")}${completedNote}`, srcTag(pickSrc(SRC_FOR.stool), ok ? "ok" : "warn"), ok ? "ok" : "warn", "card.stool"));
   }
+
+  // reference, always: the stool-colour scale + photo comparator (dismissible)
+  addCard(stoolColourCard());
 
   // partial current day: informational only, never threshold-alarming
   if (today) {
@@ -4457,6 +4802,7 @@ function openEntryDialog(kind, entry = null, atPreset = null) {
   const specs = fieldSpec(kind, entry);
   const values = {};
   let scaleCtl = null;
+  let stoolCtl = null;
 
   $("sheetTitle").innerHTML = "";
   const titleIcon = h("span", { class: "qi", style: kindColorVar(kind), html: icon(KIND_ICONS[kind], "sm") });
@@ -4645,6 +4991,21 @@ function openEntryDialog(kind, entry = null, atPreset = null) {
     dialog.addEventListener("close", () => scaleCtl && scaleCtl.stashOnClose(), { once: true });
   }
 
+  if (kind === "diaper") {
+    stoolCtl = buildStoolCheck({
+      context: "dialog",
+      entry,
+      colourInput: values.diaper_colour && values.diaper_colour.input,
+      typeInput: values.diaper_type && values.diaper_type.input,
+    });
+    body.append(stoolCtl.box);
+    // seg buttons flip dataset.value on click — hide the checker for "wet"
+    // (same click+setTimeout pattern as the pump provenance row)
+    const typeSeg = values.diaper_type && values.diaper_type.input;
+    if (typeSeg) typeSeg.addEventListener("click", () => setTimeout(() => stoolCtl.syncVisibility(), 0));
+    stoolCtl.syncVisibility();
+  }
+
   const minutesHolder = values.feed_minutes, endHolder = values.end_at;
   if (minutesHolder && endHolder && values.at) {
     const endIn = endHolder.input;
@@ -4719,7 +5080,7 @@ function openEntryDialog(kind, entry = null, atPreset = null) {
   $("sheetSave").textContent = t("save");
   $("sheetClose").innerHTML = icon("x", "sm");
 
-  dialogState = { kind, entry, specs, values, scaleCtl };
+  dialogState = { kind, entry, specs, values, scaleCtl, stoolCtl };
   openSheet($("entryDialog"));
   const firstInput = body.querySelector(".time-input, input, .segfield button");
   if (firstInput && !entry) setTimeout(() => firstInput.focus(), 60);
@@ -4782,6 +5143,11 @@ function submitEntry(event) {
         sc2.markSaved();
         const savedId = entry ? entry.id : (data && data.entry && data.entry.id);
         if (savedId && scaleMode() === "photo") attachScalePhotos(savedId, sc2.state).catch(() => toast(t("scale.photosFail"), { err: true }));
+      }
+      const stc2 = dialogState && dialogState.stoolCtl;
+      if (stc2) {
+        const savedId = entry ? entry.id : (data && data.entry && data.entry.id);
+        if (savedId) stc2.flushPhoto(savedId).catch(() => toast(t("stoolchk.photosFail"), { err: true }));
       }
       if (!entry) {
         user = body.user || user;

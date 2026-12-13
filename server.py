@@ -72,14 +72,15 @@ CERT = os.environ.get("CERT", "")
 KEY = os.environ.get("KEY", "")
 CA_CERT = os.environ.get("CA_CERT", "")
 BIRTH_DATE = os.environ.get("BIRTH_DATE", "")
-VERSION = "1.25"
+VERSION = "1.26"
 
 LOCK = threading.Lock()
 USERS = [u.strip() for u in os.environ.get("USERS", "parent1,parent2,others").split(",") if u.strip()] or ["parent1", "parent2", "others"]
 KINDS = ["diaper", "feed", "sleep", "pump", "walk", "bath", "medication", "activity", "task", "measure", "note"]
 TIMER_KINDS = ["feed", "sleep", "pump", "walk", "bath", "activity"]
 DIAPER_TYPES = ["wet", "dirty", "mixed"]
-DIAPER_COLOURS = ["mustard", "yellow", "green", "brown", "black", "red", "other"]
+# "pale" (clay/grey) is the time-critical cholestasis red flag (S223, S225); v1.26 stool-colour checker
+DIAPER_COLOURS = ["mustard", "yellow", "green", "brown", "black", "red", "pale", "other"]
 FEED_METHODS = ["breast_left", "breast_right", "bottle_expressed", "bottle_formula"]
 PUMP_SIDES = ["left", "right", "both"]
 # Storage tiers (S48 CDC): "fridge" is today's jug, "freezer" the pooled once-a-day surplus.
